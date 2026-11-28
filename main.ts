@@ -22,4 +22,9 @@ const target = join(outDir, 'entry.png');
 
 mkdirSync(outDir, { recursive: true });
 const jpg = Buffer.from(readFileSync(join(here, 'entry.png.b64'), 'utf8').trim(), 'base64');
+// Guard against a corrupt payload: the stored bytes must be a JPEG
+// (SOI marker FF D8) and end with the EOI marker (FF D9).
+if (jpg.length < 4 || jpg[0] !== 0xff || jpg[1] !== 0xd8 || jpg[jpg.length - 2] !== 0xff || jpg[jpg.length - 1] !== 0xd9) {
+  throw new Error('entry.png.b64 does not decode to a whole JPEG');
+}
 writeFileSync(target, jpg);
